@@ -1,3 +1,5 @@
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.core.JsonValue;
@@ -5,13 +7,20 @@ import com.openai.models.FunctionDefinition;
 import com.openai.models.FunctionParameters;
 import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import com.openai.models.chat.completions.ChatCompletionMessageToolCall;
 import com.openai.models.chat.completions.ChatCompletionTool;
+import com.openai.models.chat.completions.ChatCompletion.Choice;
 
+import java.awt.*;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         if (args.length < 2 || !"-p".equals(args[0])) {
             System.err.println("Usage: program -p <prompt>");
             System.exit(1);
@@ -62,6 +71,29 @@ public class Main {
                         .tools(List.of(readTool))
                         .build()
         );
+
+        List<Choice> choices = response.choices();
+        for (Choice choice : choices) {
+            Optional<List<ChatCompletionMessageToolCall>> toolCall = choice.message().toolCalls();
+
+            toolCall.ifPresent((list -> {
+                for (ChatCompletionMessageToolCall msgToolCall : list) {
+                    if (msgToolCall.function().name().equals("Read")) {
+                        ObjectMapper mapper = new ObjectMapper();
+                        try {
+                            String jsonPart = msgToolCall.function().arguments();
+                            JsonNode node = mapper.readTree(jsonPart);
+                            String filePath = node.get("file_path").asText();
+                            String content = Files.readString(Path.of(filePath));
+                            System.out.println(content);
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+
+                    }
+                }
+            }));
+        }
 
         if (response.choices().isEmpty()) {
             throw new RuntimeException("no choices in response");
