@@ -5,7 +5,9 @@ import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionMessageToolCall;
 import com.openai.models.chat.completions.ChatCompletionTool;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -46,8 +48,28 @@ public class ClaudeUtils {
         );
     }
 
-    public static void processBashToolCall(ChatCompletionMessageToolCall toolCall) throws JsonProcessingException {
+    public static String processBashToolCall(ChatCompletionMessageToolCall toolCall) throws IOException, InterruptedException {
         JsonNode node = mapper.readTree(toolCall.function().arguments());
-        System.out.println(node);
+        String command = node.get("command").asText();
+
+        ProcessBuilder pb = new ProcessBuilder("bash", "-c", command);
+        pb.redirectErrorStream(true);
+
+        Process process = pb.start();
+
+        StringBuilder output = new StringBuilder();
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream()))) {
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                output.append(line).append('\n');
+            }
+        }
+
+        process.waitFor();
+
+        return output.toString();
     }
 }
