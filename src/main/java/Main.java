@@ -10,7 +10,7 @@ public class Main {
 
         boolean toContinue = true;
         while (toContinue) {
-            ChatCompletion response = model.chat(List.of(ClaudeTools.readTool, ClaudeTools.writeTool));
+            ChatCompletion response = model.chat(List.of(ClaudeTools.readTool, ClaudeTools.writeTool, ClaudeTools.bashTool));
             List<ChatCompletionMessageToolCall> toolCalls = ClaudeUtils.getToolCallFromResponse(response);
 
             if (toolCalls.isEmpty()) {
@@ -25,6 +25,8 @@ public class Main {
 
                     if (toolCall.function().name().equals("Read")) {
                         content = ClaudeUtils.processReadToolCall(toolCall);
+                    } else if (toolCall.function().name().equals("Bash")) {
+                        content = ClaudeUtils.processBashToolCall(toolCall);
                     } else {
                         ClaudeUtils.processWriteToolCall(toolCall);
                         content = "some write";

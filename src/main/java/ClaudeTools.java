@@ -47,4 +47,22 @@ public class ClaudeTools {
                     .parameters(writeParams)
                     .build())
             .build();
+
+    public static final FunctionParameters bashParams = FunctionParameters.builder()
+            .putAdditionalProperty("type", JsonValue.from("object"))
+            .putAdditionalProperty("required", JsonValue.from(List.of("command")))
+            .putAdditionalProperty("properties", JsonValue.from(Map.of(
+                    "command", Map.of(
+                            "type", "string",
+                            "description", "The command to execute"
+                    ))))
+            .build();
+
+    public static ChatCompletionTool bashTool = ChatCompletionTool.builder()
+            .function(FunctionDefinition.builder()
+                    .name("Bash")
+                    .description("Execute a shell command")
+                    .parameters(bashParams)
+                    .build())
+            .build();
 }

@@ -45,4 +45,9 @@ public class ClaudeUtils {
                 content.getBytes()
         );
     }
+
+    public static void processBashToolCall(ChatCompletionMessageToolCall toolCall) throws JsonProcessingException {
+        JsonNode node = mapper.readTree(toolCall.function().arguments());
+        System.out.println(node);
+    }
 }
