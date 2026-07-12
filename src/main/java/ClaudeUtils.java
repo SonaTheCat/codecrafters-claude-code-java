@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class ClaudeUtils {
@@ -32,5 +33,16 @@ public class ClaudeUtils {
         JsonNode node = mapper.readTree(toolCall.function().arguments());
         String filePath = node.get("file_path").asText();
         return Files.readString(Path.of(filePath));
+    }
+
+    public static void processWriteToolCall(ChatCompletionMessageToolCall toolCall) throws IOException {
+        JsonNode node = mapper.readTree(toolCall.function().arguments());
+        String filePath = node.get("file_path").asText();
+        String content = node.get("content").asText();
+
+        Files.write(
+                Path.of(filePath),
+                content.getBytes()
+        );
     }
 }

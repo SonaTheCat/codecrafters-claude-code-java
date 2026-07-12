@@ -10,7 +10,7 @@ public class Main {
 
         boolean toContinue = true;
         while (toContinue) {
-            ChatCompletion response = model.chat(List.of(ClaudeTools.readTool));
+            ChatCompletion response = model.chat(List.of(ClaudeTools.readTool, ClaudeTools.writeTool));
             List<ChatCompletionMessageToolCall> toolCalls = ClaudeUtils.getToolCallFromResponse(response);
 
             if (toolCalls.isEmpty()) {
@@ -21,7 +21,14 @@ public class Main {
 
                 for (ChatCompletionMessageToolCall toolCall : toolCalls) {
                     String id = ClaudeUtils.getIdFromToolCall(toolCall);
-                    String content = ClaudeUtils.processReadToolCall(toolCall);
+                    String content;
+
+                    if (toolCall.function().name().equals("Read")) {
+                        content = ClaudeUtils.processReadToolCall(toolCall);
+                    } else {
+                        ClaudeUtils.processWriteToolCall(toolCall);
+                        content = "some write";
+                    }
 
                     model.addToolMessage(id, content);
                 }
